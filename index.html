@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Chesstutor – Schach lernen mit deinem persönlichen Tutor</title>
+  <meta name="description" content="Kostenloser Schach-Tutor im Browser: Spiele gegen Bots mit Live-Coaching, lerne Eröffnungen, spiele Weltklasse-Partien nach und analysiere deine chess.com-Partien.">
+  <meta name="theme-color" content="#302e2b">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <nav id="nav">
+      <a class="logo" href="#/"><span class="king">♞</span><span>Chess<b>tutor</b></span></a>
+      <a class="item" data-route="play" href="#/play"><span class="ic">♟</span><span>Spielen</span></a>
+      <a class="item" data-route="openings" href="#/openings"><span class="ic">📖</span><span>Eröffnungen</span></a>
+      <a class="item" data-route="classics" href="#/classics"><span class="ic">🏆</span><span>Klassiker</span></a>
+      <a class="item" data-route="profile" href="#/profile"><span class="ic">👤</span><span>Meine Partien</span></a>
+      <a class="item" data-route="review" href="#/review"><span class="ic">🔍</span><span>Analyse</span></a>
+      <div class="spacer"></div>
+      <div class="foot"><button id="sound-toggle" type="button">🔊 Sound an</button><div>Kostenlos &amp; werbefrei</div></div>
+    </nav>
+    <main id="main"><div id="view"></div></main>
+  </div>
+  <noscript><p style="padding:2rem">Chesstutor benötigt JavaScript.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -70,7 +70,7 @@ export function mount(view, params) {
     }
     let mode = 'watch'; // watch | guess
     const bubble = h('div', { class: 'bubble' }, '');
-    const coach = h('div', { class: 'box' }, h('div', { class: 'coach' }, h('div', { class: 'face' }, '🎓'), bubble));
+    const coach = h('div', { class: 'box coach-box' }, h('div', { class: 'coach' }, h('div', { class: 'face' }, '🎓'), bubble));
     const head = h('div', { class: 'box' },
       h('a', { href: '#/classics', class: 'muted small' }, '← Alle Klassiker'),
       h('h2', { style: 'margin:6px 0 2px' }, g.title),
@@ -201,7 +201,7 @@ export function mount(view, params) {
       else bubble.innerHTML = 'Wähle deine Seite – dann musst du jeden Zug des Siegers selbst finden.';
     }
 
-    view.append(h('div', { class: 'game-layout' }, v.left, h('div', { class: 'side' }, head, coach, modeBox, v.moveBox)));
+    view.append(h('div', { class: 'game-layout' }, v.left, h('div', { class: 'side' }, head, coach, v.ctlBox, modeBox, v.moveBox)));
     drawMode();
     comment(0);
     cleanup = () => { G.token++; v.destroy(); };

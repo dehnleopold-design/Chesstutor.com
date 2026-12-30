@@ -60,7 +60,7 @@ export function mount(view) {
     const bubble = h('div', { class: 'bubble' }, 'Starte die Analyse – dann erkläre ich dir Zug für Zug, was gut war und was nicht.');
     const actions = h('div', { class: 'actions' });
     bubble.append(actions);
-    const coachBox = h('div', { class: 'box' }, h('div', { class: 'coach' }, h('div', { class: 'face' }, '🎓'), bubble));
+    const coachBox = h('div', { class: 'box coach-box' }, h('div', { class: 'coach' }, h('div', { class: 'face' }, '🎓'), bubble));
     const summary = h('div', { class: 'box' });
     const head = h('div', { class: 'box' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, `${white.name} – ${black.name}`), h('button', { class: 'btn small ghost', type: 'button', onclick: () => { store.set('reviewGame', null); location.hash = '#/profile'; } }, 'Andere Partie')),
@@ -69,7 +69,7 @@ export function mount(view) {
     );
 
     viewer = createViewer({ sans, startFen, orientation, white, black, withEval: true, onChange: (n) => onPly(n) });
-    view.append(h('div', { class: 'game-layout' }, viewer.left, h('div', { class: 'side', style: 'height:auto;max-height:none' }, head, coachBox, summary, viewer.moveBox)));
+    view.append(h('div', { class: 'game-layout' }, viewer.left, h('div', { class: 'side', style: 'height:auto;max-height:none' }, head, coachBox, viewer.ctlBox, summary, viewer.moveBox)));
     viewer.moveBox.querySelector('.movelist').style.maxHeight = '260px';
 
     // ----- Analyse-Steuerung -----

@@ -372,3 +372,28 @@ for (const o of OPENINGS) {
     o.noteAt[i + 1] = text;
   }
 }
+
+// ---------- Übungsmatches ----------
+// Zwei Eröffnungen treffen aufeinander: w = Eröffnung der weißen Seite, b = Eröffnung der schwarzen Seite.
+// Beide Seiten ziehen ihre Buchzüge, solange die Partie in ihrer Linie bleibt; danach übernimmt die Engine bzw. du.
+export const MATCHES = [
+  { id: 'ruy-berlin', w: 'ruy', b: 'berlin', title: 'Spanisch gegen Berliner Mauer', desc: 'Der Klassiker auf Topniveau: Weiß drückt auf e5, Schwarz tauscht früh die Damen.' },
+  { id: 'italian-twoknights', w: 'italian', b: 'twoknights', title: 'Italienisch gegen Zweispringerspiel', desc: 'Nach 3.Lc4 entscheidet Schwarz: ruhig mit …Lc5 oder aggressiv mit …Sf6.' },
+  { id: 'evans-italian', w: 'evans', b: 'italian', title: 'Evans-Gambit gegen die klassische Antwort', desc: 'Weiß opfert einen Bauern, Schwarz nimmt – wer kommt mit der Initiative besser klar?' },
+  { id: 'scotch-petrov', w: 'scotch', b: 'petrov', title: 'Schottisch gegen Russisch', desc: 'Offenes Zentrum gegen felsenfeste Symmetrie – je nachdem, was Schwarz im 2. Zug wählt.' },
+  { id: 'london-antilondon', w: 'london', b: 'london-b', title: 'London-System gegen …c5', desc: 'Weiß baut sein System auf, Schwarz greift sofort die Basis d4 an.' },
+  { id: 'london-slav', w: 'london', b: 'slav', title: 'London-System gegen Slawisch', desc: 'Der ruhige Läuferzug trifft auf die solide Bauernstruktur mit …c6.' },
+  { id: 'qgd-slav', w: 'qgd', b: 'slav', title: 'Damengambit gegen Slawisch', desc: 'Weiß fordert d5 heraus – Schwarz stützt mit …c6 und hält den Läufer c8 frei.' },
+  { id: 'qgd-tartakower', w: 'qgd', b: 'qgd-b', title: 'Damengambit gegen Tartakower-System', desc: 'Zwei klassische Strategen: lange identische Züge, dann trennen sich die Wege.' },
+  { id: 'catalan-qid', w: 'catalan', b: 'qid', title: 'Katalanisch gegen Damenindisch', desc: 'Fianchetto gegen Fianchetto – beide Läufer zielen auf die lange Diagonale.' },
+  { id: 'catalan-kid', w: 'catalan', b: 'kid', title: 'Katalanisch gegen Königsindisch', desc: 'Ruhiger Druck gegen dynamisches Gegenspiel: Weiß setzt auf g3, Schwarz auf …g6 und …e5.' },
+];
+
+/** Mögliche Buchzüge (SAN) nach der Zugfolge `sans`, aus allen Linien. */
+export function bookNext(lines, sans) {
+  const out = [];
+  for (const l of lines) {
+    if (l.length > sans.length && sans.every((s, i) => l[i] === s) && !out.includes(l[sans.length])) out.push(l[sans.length]);
+  }
+  return out;
+}

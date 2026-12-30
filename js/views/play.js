@@ -4,7 +4,8 @@ import { Board } from '../board.js';
 import { getAnalyst, getBotEngine, BOTS, botMove, lineCp, uciToMove, uciLineToSan } from '../engine.js';
 import { CLS, classifyLoss, coachMessage, isBook, looksBrilliant, reasonForMove, sideWin, openingFor } from '../coach.js';
 import { createEvalBar, renderMoveList, playerBar, capturedInfo, legalFrom, modal } from '../ui.js';
-import { h, store, sanDe, toast } from '../util.js';
+import { h, store, sanDe, toast, sleep } from '../util.js';
+import { byId, bookNext } from '../openings.js';
 import { play, playForMove } from '../sound.js';
 
 export function mount(view) {
@@ -70,7 +71,9 @@ export function mount(view) {
 
   function startGame() {
     view.innerHTML = '';
-    const bot = BOTS.find((b) => b.id === cfg.bot);
+    const match = preset?.match || null;
+    const bot = BOTS.find((b) => b.id === (preset?.bot || cfg.bot));
+    const coachMode = preset?.coach ?? cfg.coach;
     const myColor = preset?.color || (cfg.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : cfg.color);
     const analyst = getAnalyst();
     const botEng = getBotEngine();
@@ -87,21 +90,29 @@ export function mount(view) {
     let pre = null; // { fen, promise }
     let lastBest = null;
     let busyCoach = false;
+    // Übungsmatch: beide Seiten folgen ihrer Eröffnung, solange die Partie in der Linie bleibt
+    const book = match ? { w: byId(match.w).lines, b: byId(match.b).lines } : null;
+    const botColor = myColor === 'w' ? 'b' : 'w';
+    let arrowsOn = coachMode !== 'off';
+    let inBook = !!book;
 
     // ---------- UI ----------
     const boardWrap = h('div', { class: 'board-size' });
     const evalBar = createEvalBar();
-    evalBar.el.hidden = cfg.coach !== 'live';
+    evalBar.el.hidden = coachMode !== 'live';
     const oppBar = playerBar({ name: bot.name, rating: bot.elo, emoji: bot.emoji });
     const meBar = playerBar({ name: 'Du', emoji: '🙂' });
     const left = h('div', { class: 'board-col' }, oppBar.el, h('div', { class: 'board-area' }, evalBar.el, boardWrap), meBar.el);
-    if (cfg.coach === 'live') { oppBar.el.style.marginLeft = '36px'; meBar.el.style.marginLeft = '36px'; }
+    if (coachMode === 'live') { oppBar.el.style.marginLeft = '36px'; meBar.el.style.marginLeft = '36px'; }
 
     const statusEl = h('div', { class: 'status' }, '');
+    const hintLine = h('div', { class: 'small', style: 'text-align:center;color:#9fd35f;min-height:18px;font-weight:600' }, '');
+    const arrowBtn = h('button', { class: 'btn small ghost', type: 'button', hidden: !book || coachMode === 'off', onclick: () => { arrowsOn = !arrowsOn; arrowBtn.textContent = arrowsOn ? '➜ Pfeile: an' : '➜ Pfeile: aus'; if (arrowsOn) showBookArrows(); else { board.setArrows([]); hintLine.textContent = ''; } } }, '➜ Pfeile: an');
+    const matchBox = match ? h('div', { class: 'box' }, h('b', {}, '⚔ ' + match.title), h('div', { class: 'muted small', style: 'margin:4px 0 8px' }, `Du: ${byId(myColor === 'w' ? match.w : match.b).name} · Gegner: ${byId(myColor === 'w' ? match.b : match.w).name}`), arrowBtn) : null;
     const bubble = h('div', { class: 'bubble' }, 'Hallo! Ich bin dein Tutor. Spiele deinen ersten Zug – ich schaue dir über die Schulter.');
     const actions = h('div', { class: 'actions' });
     bubble.append(actions);
-    const coachBox = h('div', { class: 'box', hidden: cfg.coach === 'off' }, h('div', { class: 'coach' }, h('div', { class: 'face' }, '🎓'), bubble));
+    const coachBox = h('div', { class: 'box coach-box', hidden: coachMode === 'off' }, h('div', { class: 'coach' }, h('div', { class: 'face' }, '🎓'), bubble));
     const moveEl = h('div', { class: 'movelist' });
     const btn = (label, title, fn) => h('button', { class: 'icon-btn', title, type: 'button', onclick: fn }, label);
     const bFirst = btn('⏮', 'Zum Anfang', () => goto(0));
@@ -109,14 +120,17 @@ export function mount(view) {
     const bNext = btn('▶', 'Vor', () => goto(viewPly + 1));
     const bLast = btn('⏭', 'Zur aktuellen Stellung', () => goto(fens.length - 1));
     const bFlip = btn('⇅', 'Brett drehen', () => { board.flip(); refreshMarks(); });
-    const hintBtn = h('button', { class: 'btn small', type: 'button', onclick: () => hint(), hidden: cfg.coach === 'off' }, '💡 Tipp');
+    const hintBtn = h('button', { class: 'btn small', type: 'button', onclick: () => hint(), hidden: coachMode === 'off' }, '💡 Tipp');
     const takebackBtn = h('button', { class: 'btn small', type: 'button', onclick: () => takeback() }, '↶ Zurücknehmen');
     const drawBtn = h('button', { class: 'btn small', type: 'button', onclick: () => offerDraw() }, '½ Remis');
     const resignBtn = h('button', { class: 'btn small danger', type: 'button', onclick: () => resign() }, '⚑ Aufgeben');
+    const navBox = h('div', { class: 'box nav-box' }, h('div', { class: 'ctl' }, bFirst, bPrev, bNext, bLast, bFlip));
     const side = h('div', { class: 'side' },
-      h('div', { class: 'box' }, statusEl),
+      matchBox,
+      h('div', { class: 'box' }, statusEl, hintLine),
       coachBox,
-      h('div', { class: 'box grow' }, h('div', { class: 'side-title' }, h('h3', {}, 'Züge'), h('span', { class: 'muted small', id: 'opening-name' }, '')), moveEl, h('div', { class: 'ctl', style: 'margin-top:8px' }, bFirst, bPrev, bNext, bLast, bFlip)),
+      navBox,
+      h('div', { class: 'box grow' }, h('div', { class: 'side-title' }, h('h3', {}, 'Züge'), h('span', { class: 'muted small', id: 'opening-name' }, '')), moveEl),
       h('div', { class: 'box row wrap', style: 'justify-content:center' }, hintBtn, takebackBtn, drawBtn, resignBtn, h('button', { class: 'btn small ghost', type: 'button', onclick: () => { cleanupGame?.(); setup(); } }, '⚙ Neue Einstellung'))
     );
     view.append(h('div', { class: 'game-layout' }, left, side));
@@ -185,6 +199,7 @@ export function mount(view) {
       refreshMarks();
       refreshLists();
       updateStatus();
+      if (n === fens.length - 1) showBookArrows();
     }
 
     // ---------- Zugablauf ----------
@@ -202,8 +217,8 @@ export function mount(view) {
       const preP = pre && pre.fen === fenBefore ? pre.promise : null;
       applyMove({ from, to, promotion: promo });
       if (myGid !== gid) return true;
-      if (over) { if (cfg.coach === 'live') coachEval(fenBefore, preP, sansList.length - 1); return true; }
-      if (cfg.coach === 'live') coachEval(fenBefore, preP, sansList.length - 1);
+      if (over) { if (coachMode === 'live') coachEval(fenBefore, preP, sansList.length - 1); return true; }
+      if (coachMode === 'live') coachEval(fenBefore, preP, sansList.length - 1);
       botTurn();
       return true;
     }
@@ -234,33 +249,76 @@ export function mount(view) {
       updateStatus();
       board.setInteractive(false);
       let uci;
-      try {
-        const fenNow = chess.fen();
-        uci = await botMove(fenNow, bot, botEng);
+      const bookOpts = book ? bookNext(book[botColor], sansList) : [];
+      if (bookOpts.length) {
+        const san = bookOpts[Math.floor(Math.random() * bookOpts.length)];
+        const bm = new Chess(chess.fen()).move(san);
+        uci = bm.from + bm.to + (bm.promotion || '');
+        await sleep(650);
         if (myGid !== gid) return;
-        if (!uci) throw new Error('kein Zug');
-      } catch (e) {
-        if (myGid !== gid) return;
-        // Notfall-Zug (falls Engine nicht lädt): zufälliger legaler Zug
-        const all = chess.moves({ verbose: true });
-        const m = all[Math.floor(Math.random() * all.length)];
-        uci = m.from + m.to + (m.promotion || '');
-        toast('Engine nicht verfügbar – Bot zieht zufällig.');
+      } else {
+        try {
+          const fenNow = chess.fen();
+          uci = await botMove(fenNow, bot, botEng);
+          if (myGid !== gid) return;
+          if (!uci) throw new Error('kein Zug');
+        } catch (e) {
+          if (myGid !== gid) return;
+          // Notfall-Zug (falls Engine nicht lädt): zufälliger legaler Zug
+          const all = chess.moves({ verbose: true });
+          const m = all[Math.floor(Math.random() * all.length)];
+          uci = m.from + m.to + (m.promotion || '');
+          toast('Engine nicht verfügbar – Bot zieht zufällig.');
+        }
       }
       thinking = false;
       board.setInteractive(true);
       const mvo = uciToMove(uci);
       applyMove(mvo);
-      if (!over) startPre();
+      if (!over) {
+        startPre();
+        showBookArrows(true);
+      }
+    }
+
+    /** Übungsmatch: Buchzüge der eigenen Eröffnung als grüne Pfeile (frei wählbar), danach Engine-Tipp. */
+    function showBookArrows(announce = false) {
+      if (!book || over || !canMove()) return;
+      board.setArrows([]);
+      hintLine.textContent = '';
+      const opts = bookNext(book[myColor], sansList);
+      if (opts.length) {
+        inBook = true;
+        if (!arrowsOn) return;
+        const cur = chess.fen();
+        board.setArrows(opts.map((san, i) => {
+          const m = new Chess(cur).move(san);
+          return { from: m.from, to: m.to, color: 'rgba(129,182,74,1)', opacity: i ? 0.5 : 0.9 };
+        }));
+        hintLine.textContent = `📖 Buchzug${opts.length > 1 ? 'e' : ''}: ${opts.map(sanDe).join(' / ')}`;
+      } else {
+        if (inBook && announce) {
+          toast(`${bot.name} verlässt deine Eröffnung (${sanDe(sansList[sansList.length - 1])}) – ab hier hilft dir die Engine.`, 4200);
+        }
+        inBook = false;
+        if (arrowsOn && pre && pre.fen === chess.fen()) {
+          const fen = pre.fen;
+          pre.promise.then((r) => {
+            if (!arrowsOn || chess.fen() !== fen || !canMove() || !r.bestmove) return;
+            board.setArrows([{ from: r.bestmove.slice(0, 2), to: r.bestmove.slice(2, 4), color: 'rgba(91,155,213,1)', opacity: 0.85 }]);
+            hintLine.textContent = `💡 Engine-Tipp: ${sanDe(uciLineToSan(fen, [r.bestmove], 1)[0])}`;
+          });
+        }
+      }
     }
 
     function startPre() {
-      if (cfg.coach === 'off') return;
+      if (coachMode === 'off') return;
       const fen = chess.fen();
       const myGid = gid;
-      const promise = analyst.analyze(fen, { depth: cfg.coach === 'live' ? 12 : 10, multipv: 2 });
+      const promise = analyst.analyze(fen, { depth: coachMode === 'live' ? 12 : 10, multipv: 2 });
       pre = { fen, promise };
-      if (cfg.coach === 'live') {
+      if (coachMode === 'live') {
         promise.then((r) => {
           if (myGid !== gid || !r.lines[0]) return;
           if (chess.fen() === fen) evalBar.set(r.lines[0].cp ?? 0, r.lines[0].mate, myColor);
@@ -370,7 +428,7 @@ export function mount(view) {
       refreshMarks();
       refreshLists();
       updateStatus();
-      if (chess.turn() === myColor) startPre();
+      if (chess.turn() === myColor) { startPre(); showBookArrows(); }
       else botTurn();
     }
 
@@ -467,7 +525,7 @@ export function mount(view) {
     refreshMarks();
     refreshLists();
     updateStatus();
-    if (chess.turn() === myColor) startPre();
+    if (chess.turn() === myColor) { startPre(); showBookArrows(); }
     else botTurn();
   }
 

@@ -46,7 +46,9 @@ export function createViewer({ sans, startFen, orientation = 'w', white, black, 
   self.btnNext = b('▶', 'Vor', () => self.goto(self.ply + 1));
   self.btnLast = b('⏭', 'Ende', () => self.goto(fens.length - 1));
   const flip = b('⇅', 'Brett drehen', () => { self.board.flip(); });
-  self.moveBox = h('div', { class: 'box grow' }, h('div', { class: 'side-title' }, h('h3', {}, 'Züge')), moveEl, h('div', { class: 'ctl', style: 'margin-top:8px' }, self.btnFirst, self.btnPrev, self.btnPlay, self.btnNext, self.btnLast, flip));
+  // Steuerung in eigener Box, damit sie auf schmalen Bildschirmen direkt unter dem Brett kleben kann (siehe CSS .nav-box)
+  self.ctlBox = h('div', { class: 'box nav-box' }, h('div', { class: 'ctl' }, self.btnFirst, self.btnPrev, self.btnPlay, self.btnNext, self.btnLast, flip));
+  self.moveBox = h('div', { class: 'box grow' }, h('div', { class: 'side-title' }, h('h3', {}, 'Züge')), moveEl);
 
   self.refreshMarks = () => {
     const m = self.ply > 0 ? verbose[self.ply - 1] : null;

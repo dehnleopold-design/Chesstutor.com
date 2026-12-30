@@ -278,6 +278,12 @@ ul.ideas { margin: 6px 0; padding-left: 20px; line-height: 1.55; color: #d6d5d2;
   .board-size { --bs: min(calc(100vw - var(--nav-w) - 80px), calc(100vh - 170px)); }
   .side { width: min(100%, 560px); height: auto; max-height: none; }
   .movelist { max-height: 220px; }
+  /* iPad hochkant / schmal: Erklärung und Zugsteuerung direkt unter das Brett, Steuerung bleibt sichtbar */
+  .side { display: flex; }
+  .side > .coach-box { order: -3; }
+  .side > .nav-box { order: -2; position: sticky; bottom: 10px; z-index: 8; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55); border: 1px solid var(--line); }
+  .side > .nav-box .ctl { gap: 10px; }
+  .side > .nav-box .icon-btn { flex: 1; max-width: 90px; height: 44px; font-size: 18px; }
 }
 @media (max-width: 760px) {
   :root { --nav-w: 0px; }

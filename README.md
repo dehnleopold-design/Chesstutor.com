@@ -56,3 +56,11 @@ NODE_PATH=$(npm root -g) node tests/e2e-edge.cjs
 
 ## Lizenz & Quellen
 GPL-3.0 (siehe `LICENSE`), da [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3.0) enthalten ist. Regeln: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2). Figuren: „Cburnett“ via Lichess (CC BY-SA 3.0 / GPL). Nicht mit chess.com verbunden.
+
+
+## Eröffnungstrainer: Pfeile & Übungsmatches
+
+- Lern- und Übungsmodus zeigen den nächsten Buchzug als **grünen Pfeil** (Hauptlinie kräftig, Varianten blass; abschaltbar). Du kannst trotzdem **frei ziehen**: Ein Nicht-Buchzug wird gespielt, der Tutor nennt den Buchzug, du kannst zurücknehmen oder ab hier gegen den Bot weiterspielen.
+- Tab **⚔ Übungsmatches**: zwei Eröffnungen treten gegeneinander an (`MATCHES` in `js/openings.js`). Der Bot folgt seiner Eröffnung, solange die Partie in der Linie bleibt, danach zieht die Engine. Mit Tipps siehst du Buchzüge als grüne, später Engine-Tipps als blaue Pfeile.
+- Auf schmalen Bildschirmen (iPad hochkant) kleben Zugsteuerung und Tutor-Text direkt unter dem Brett; Pfeiltasten ←/→ funktionieren überall.
+- Tests: `node tests/validate-matches.mjs`, `node tests/e2e-match.cjs`.
